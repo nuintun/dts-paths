@@ -65,7 +65,6 @@ export async function resolvePaths(
 
     const importers: string[] = [];
     const changed = new Set<string>();
-    const rewriteTasks: Promise<void>[] = [];
     const schedule = scheduleTasks(concurrency);
 
     const handleResolveFailed: OnResolveFailed = context => {
@@ -82,53 +81,56 @@ export async function resolvePaths(
     const moduleResolver = api.createModuleResolver(compilerOptions);
 
     try {
-      const resolveModule = createModuleResolver(moduleResolver);
       const files = scan(root, path => SCAN_DTS_RE.test(path) && !exclude(path), schedule);
 
       for await (const file of files) {
-        // collect importers
         importers.push(file);
+      }
 
-        // rewrite specifiers in parallel
-        rewriteTasks.push(
-          schedule(async () => {
-            if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, handleResolveFailed)) {
-              changed.add(file);
+      const program = api.createProgram(importers, compilerOptions);
+
+      try {
+        const resolveModule = createModuleResolver(moduleResolver);
+        const rewriteTasks = importers.map(importer => {
+          return schedule(async () => {
+            if (await rewriteSpecifiersInFile(program, importer, mapSpecifier, resolveModule, mapExtension, handleResolveFailed)) {
+              changed.add(importer);
             }
-          })
-        );
-      }
-
-      // wait for all rewrite tasks to complete
-      throwIfRejected(await Promise.allSettled(rewriteTasks));
-
-      if (hasOnResolveFailedError) {
-        throw onResolveFailedError;
-      }
-
-      // wait for all importer renaming tasks to complete
-      const renameTasks = importers.map(importer => {
-        return schedule(async () => {
-          const path = importer.replace(IMPORTER_EXT_RE, extname => {
-            return mapExtension({ path: importer, extname });
           });
-
-          if (path !== importer) {
-            await rename(importer, path);
-
-            if (changed.delete(importer)) {
-              changed.add(path);
-            }
-          }
         });
-      });
 
-      throwIfRejected(await Promise.allSettled(renameTasks));
+        throwIfRejected(await Promise.allSettled(rewriteTasks));
 
-      return changed;
+        if (hasOnResolveFailedError) {
+          throw onResolveFailedError;
+        }
+
+        const renameTasks = importers.map(importer => {
+          return schedule(async () => {
+            const path = importer.replace(IMPORTER_EXT_RE, extname => {
+              return mapExtension({ path: importer, extname });
+            });
+
+            if (path !== importer) {
+              await rename(importer, path);
+
+              if (changed.delete(importer)) {
+                changed.add(path);
+              }
+            }
+          });
+        });
+
+        throwIfRejected(await Promise.allSettled(renameTasks));
+
+        return changed;
+      } finally {
+        program.dispose();
+      }
     } finally {
       moduleResolver.dispose();
     }
+
   } finally {
     api.close();
   }
