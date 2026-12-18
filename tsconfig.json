@@ -20,6 +20,9 @@
       "node"
     ],
     "paths": {
+      "dts-paths": [
+        "./src/index.ts"
+      ],
       "/*": [
         "./src/*"
       ]
