@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { resolvePaths } from 'dts-paths';
 import { join, relative, resolve } from 'node:path';
 import type { OnResolveFailedContext } from 'dts-paths';
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 const require = createRequire(import.meta.url);
 const cjs = require('dts-paths') as typeof import('dts-paths');
@@ -170,7 +170,7 @@ test('NodeNext resolution should respect import and require conditions', async t
   const requireImporter = join(dts, 'require-importer.d.cts');
   const failed: OnResolveFailedContext[] = [];
 
-  await import('node:fs/promises').then(({ mkdir }) => mkdir(packageRoot, { recursive: true }));
+  await mkdir(packageRoot, { recursive: true });
   await writeFile(
     join(packageRoot, 'package.json'),
     JSON.stringify({
