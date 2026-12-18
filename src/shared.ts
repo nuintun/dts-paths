@@ -78,7 +78,7 @@ export function toRelative(from: string, to: string, mapExtension: MapExtension)
     path = `./${path}`;
   }
 
-  return path.replace(/\\\\/g, '/');
+  return path.replace(/\\/g, '/');
 }
 
 /**
