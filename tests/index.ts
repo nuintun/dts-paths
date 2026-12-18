@@ -21,10 +21,10 @@ interface Workspace {
 
 interface TsConfig {
   compilerOptions: {
-    strict: boolean;
     rootDir: string;
     paths: Record<string, string[]>;
-    moduleResolution: 'bundler' | 'node' | 'classic';
+    module: 'esnext' | 'nodenext';
+    moduleResolution: 'bundler' | 'nodenext';
   };
 }
 
@@ -35,8 +35,8 @@ const SNAPSHOTS = resolve('tests/snapshots');
 function createTsConfig(root: string): TsConfig {
   return {
     compilerOptions: {
-      strict: true,
       rootDir: root,
+      module: 'esnext',
       moduleResolution: 'bundler',
       paths: {
         '/*': [`${root}/*`]
