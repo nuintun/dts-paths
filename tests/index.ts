@@ -11,6 +11,9 @@ import { join, relative, resolve } from 'node:path';
 import type { OnResolveFailedContext } from 'dts-paths';
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 
+const require = createRequire(import.meta.url);
+const cjs = require('dts-paths') as typeof import('dts-paths');
+
 interface Workspace {
   dts: string;
   root: string;
