@@ -49,7 +49,8 @@
     "build:fix-types": "node tools/fix-types.ts",
     "build": "pnpm clean && pnpm build:main && pnpm format",
     "format": "prettier --write . --ignore-path .prettierignore",
-    "build:main": "pnpm build:cjs && pnpm build:esm && pnpm build:fix-types"
+    "build:main": "pnpm build:compile && pnpm build:cjs && pnpm build:esm && pnpm build:fix-types",
+    "build:compile": "tsc --project tsconfig.build.json --outDir .build --declaration --declarationDir .types"
   },
   "dependencies": {
     "magic-string": "^1.4.5",
@@ -57,7 +58,6 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@rollup/plugin-typescript": "^12.4.0",
     "@types/node": "^26.6.12",
     "prettier": "^3.10.3",
     "rimraf": "^6.1.5",
