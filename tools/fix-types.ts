@@ -2,7 +2,10 @@
  * @module fix-types
  */
 
+import { cp } from 'node:fs/promises';
 import { resolvePaths } from 'dts-paths';
+
+await Promise.all([cp('.types', 'cjs', { recursive: true }), cp('.types', 'esm', { recursive: true })]);
 
 Promise.all([
   resolvePaths('cjs', {
