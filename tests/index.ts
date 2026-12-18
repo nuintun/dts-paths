@@ -3,6 +3,7 @@
  */
 
 import test from 'node:test';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { resolvePaths } from 'dts-paths';
@@ -152,4 +153,12 @@ test('onResolveFailed should be called for unresolved module specifiers', async 
       importer: unresolvedImporter
     }
   ]);
+});
+
+
+test('CommonJS and ESM exports should expose the same API', async () => {
+  const esm = await import('dts-paths');
+
+  assert.equal(typeof esm.resolvePaths, 'function');
+  assert.equal(typeof cjs.resolvePaths, 'function');
 });
