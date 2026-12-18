@@ -32,6 +32,14 @@ export type {
 } from './types';
 export type { Filter } from './scanner';
 
+function throwIfRejected(results: PromiseSettledResult<void>[]): void {
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      throw result.reason;
+    }
+  }
+}
+
 /**
  * @function resolvePaths
  * @param root the root directory to scan for typescript files
@@ -78,11 +86,10 @@ export async function resolvePaths(
       }
 
       // wait for all rewrite tasks to complete
-      await Promise.all(rewriteTasks);
+      throwIfRejected(await Promise.allSettled(rewriteTasks));
 
       // wait for all importer renaming tasks to complete
-      await Promise.all(
-        importers.map(importer => {
+      const renameTasks = importers.map(importer => {
           return schedule(async () => {
             const path = importer.replace(IMPORTER_EXT_RE, extname => {
               return mapExtension({ path: importer, extname });
@@ -96,8 +103,9 @@ export async function resolvePaths(
               }
             }
           });
-        })
-      );
+        });
+
+      throwIfRejected(await Promise.allSettled(renameTasks));
 
       return changed;
     } finally {
