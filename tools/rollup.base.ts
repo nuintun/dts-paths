@@ -4,7 +4,6 @@
 
 import { isBuiltin } from 'node:module';
 import type { RollupOptions } from 'rollup';
-import typescript from '@rollup/plugin-typescript';
 import pkg from '../package.json' with { type: 'json' };
 
 const externals = [
@@ -34,26 +33,20 @@ const banner = `/**
  */
 export default function rollup(esnext = false): RollupOptions {
   return {
-    input: 'src/index.ts',
+    input: '.build/index.js',
     output: {
       banner,
       esModule: false,
       interop: 'auto',
       exports: 'named',
       preserveModules: true,
+      preserveModulesRoot: '.build',
       dir: esnext ? 'esm' : 'cjs',
       format: esnext ? 'esm' : 'cjs',
       generatedCode: { constBindings: true },
       entryFileNames: `[name].${esnext ? 'js' : 'cjs'}`,
       chunkFileNames: `[name].${esnext ? 'js' : 'cjs'}`
     },
-    plugins: [
-      typescript({
-        rootDir: 'src',
-        declaration: true,
-        declarationDir: esnext ? 'esm' : 'cjs'
-      })
-    ],
     onwarn(error, warn) {
       if (error.code !== 'CIRCULAR_DEPENDENCY') {
         warn(error);
