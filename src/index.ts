@@ -64,40 +64,40 @@ export async function resolvePaths(
       const files = scan(root, path => SCAN_DTS_RE.test(path) && !exclude(path), schedule);
 
       for await (const file of files) {
-      // collect importers
-      importers.push(file);
+        // collect importers
+        importers.push(file);
 
-      // rewrite specifiers in parallel
-      rewriteTasks.push(
-        schedule(async () => {
-          if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, onResolveFailed)) {
-            changed.add(file);
-          }
+        // rewrite specifiers in parallel
+        rewriteTasks.push(
+          schedule(async () => {
+            if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, onResolveFailed)) {
+              changed.add(file);
+            }
+          })
+        );
+      }
+
+      // wait for all rewrite tasks to complete
+      await Promise.all(rewriteTasks);
+
+      // wait for all importer renaming tasks to complete
+      await Promise.all(
+        importers.map(importer => {
+          return schedule(async () => {
+            const path = importer.replace(IMPORTER_EXT_RE, extname => {
+              return mapExtension({ path: importer, extname });
+            });
+
+            if (path !== importer) {
+              await rename(importer, path);
+
+              if (changed.delete(importer)) {
+                changed.add(path);
+              }
+            }
+          });
         })
       );
-    }
-
-    // wait for all rewrite tasks to complete
-    await Promise.all(rewriteTasks);
-
-    // wait for all importer renaming tasks to complete
-    await Promise.all(
-      importers.map(importer => {
-        return schedule(async () => {
-          const path = importer.replace(IMPORTER_EXT_RE, extname => {
-            return mapExtension({ path: importer, extname });
-          });
-
-          if (path !== importer) {
-            await rename(importer, path);
-
-            if (changed.delete(importer)) {
-              changed.add(path);
-            }
-          }
-        });
-      })
-    );
 
       return changed;
     } finally {
