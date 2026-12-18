@@ -90,20 +90,20 @@ export async function resolvePaths(
 
       // wait for all importer renaming tasks to complete
       const renameTasks = importers.map(importer => {
-          return schedule(async () => {
-            const path = importer.replace(IMPORTER_EXT_RE, extname => {
-              return mapExtension({ path: importer, extname });
-            });
-
-            if (path !== importer) {
-              await rename(importer, path);
-
-              if (changed.delete(importer)) {
-                changed.add(path);
-              }
-            }
+        return schedule(async () => {
+          const path = importer.replace(IMPORTER_EXT_RE, extname => {
+            return mapExtension({ path: importer, extname });
           });
+
+          if (path !== importer) {
+            await rename(importer, path);
+
+            if (changed.delete(importer)) {
+              changed.add(path);
+            }
+          }
         });
+      });
 
       throwIfRejected(await Promise.allSettled(renameTasks));
 
