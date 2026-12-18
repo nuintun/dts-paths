@@ -7,7 +7,7 @@ import { resolvePaths } from 'dts-paths';
 
 await Promise.all([cp('.types', 'cjs', { recursive: true }), cp('.types', 'esm', { recursive: true })]);
 
-Promise.all([
+const [cjs, esm] = await Promise.all([
   resolvePaths('cjs', {
     tsconfig: {
       extends: './tsconfig.json',
@@ -33,12 +33,7 @@ Promise.all([
       }
     }
   })
-]).then(
-  ([cjs, esm]) => {
-    console.log(`fix cjs types: ${cjs.size} files`);
-    console.log(`fix esm types: ${esm.size} files`);
-  },
-  error => {
-    console.error(error);
-  }
-);
+]);
+
+console.log(`fix cjs types: ${cjs.size} files`);
+console.log(`fix esm types: ${esm.size} files`);
