@@ -14,7 +14,7 @@ import {
 } from './shared';
 import { API } from 'typescript/sync';
 import { scan } from './scanner';
-import { Options } from './types';
+import { OnResolveFailed, Options } from './types';
 import scheduleTasks from 'p-limit';
 import { rename } from 'node:fs/promises';
 import { createModuleResolver } from './resolver';
@@ -64,6 +64,18 @@ export async function resolvePaths(
     const changed = new Set<string>();
     const rewriteTasks: Promise<void>[] = [];
     const schedule = scheduleTasks(concurrency);
+    let onResolveFailedError: unknown;
+    let hasOnResolveFailedError = false;
+    const handleResolveFailed: OnResolveFailed = context => {
+      try {
+        onResolveFailed(context);
+      } catch (error) {
+        if (!hasOnResolveFailedError) {
+          onResolveFailedError = error;
+          hasOnResolveFailedError = true;
+        }
+      }
+    };
     const compilerOptions = resolveCompilerOptions(api, tsconfig);
     const moduleResolver = api.createModuleResolver(compilerOptions);
 
@@ -78,7 +90,7 @@ export async function resolvePaths(
         // rewrite specifiers in parallel
         rewriteTasks.push(
           schedule(async () => {
-            if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, onResolveFailed)) {
+            if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, handleResolveFailed)) {
               changed.add(file);
             }
           })
@@ -87,6 +99,10 @@ export async function resolvePaths(
 
       // wait for all rewrite tasks to complete
       throwIfRejected(await Promise.allSettled(rewriteTasks));
+
+      if (hasOnResolveFailedError) {
+        throw onResolveFailedError;
+      }
 
       // wait for all importer renaming tasks to complete
       const renameTasks = importers.map(importer => {
