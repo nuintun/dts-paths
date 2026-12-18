@@ -22,7 +22,7 @@ import { MapExtension, MapSpecifier, OnResolveFailed } from './types';
 /**
  * @function transformFile
  * @description transforms a typescript file by rewriting its module specifiers
- * @param api the TypeScript API instance
+ * @param program the TypeScript program
  * @param path the file path of the typescript file to transform
  * @param content the content of the typescript file
  * @param mapSpecifier a function that maps module specifiers
@@ -46,68 +46,68 @@ function transformFile(
     throw new Error(`failed to get source file '${path}'`);
   }
 
-    /**
-     * @function rewriteSpecifier
-     * @description rewrites a module specifier if it can be resolved
-     * @param literal the string literal representing the module specifier
-     */
-    function rewriteSpecifier(literal: Node, resolutionMode?: ModuleKind.CommonJS | ModuleKind.ESNext) {
-      if (!isStringLiteral(literal)) {
-        return;
-      }
+  /**
+   * @function rewriteSpecifier
+   * @description rewrites a module specifier if it can be resolved
+   * @param literal the string literal representing the module specifier
+   */
+  function rewriteSpecifier(literal: Node, resolutionMode?: ModuleKind.CommonJS | ModuleKind.ESNext) {
+    if (!isStringLiteral(literal)) {
+      return;
+    }
 
-      const specifier = literal.text;
-      const mappedSpecifier = mapSpecifier({ specifier, importer: path });
-      const resolved = resolveModule(mappedSpecifier, path, resolutionMode);
+    const specifier = literal.text;
+    const mappedSpecifier = mapSpecifier({ specifier, importer: path });
+    const resolved = resolveModule(mappedSpecifier, path, resolutionMode);
 
-      if (resolved) {
-        let resolvedSpecifier: string;
+    if (resolved) {
+      let resolvedSpecifier: string;
 
-        if (resolved.isExternalLibraryImport) {
-          resolvedSpecifier = mappedSpecifier;
-        } else {
-          resolvedSpecifier = toRelative(path, resolved.resolvedFileName, mapExtension);
-        }
-
-        if (resolvedSpecifier !== specifier) {
-          source.overwrite(literal.getStart(sourceFile) + 1, literal.getEnd() - 1, resolvedSpecifier);
-        }
+      if (resolved.isExternalLibraryImport) {
+        resolvedSpecifier = mappedSpecifier;
       } else {
-        onResolveFailed({ specifier, importer: path });
+        resolvedSpecifier = toRelative(path, resolved.resolvedFileName, mapExtension);
       }
+
+      if (resolvedSpecifier !== specifier) {
+        source.overwrite(literal.getStart(sourceFile) + 1, literal.getEnd() - 1, resolvedSpecifier);
+      }
+    } else {
+      onResolveFailed({ specifier, importer: path });
+    }
+  }
+
+  /**
+   * @function visit
+   * @description visits each node in the AST and rewrites module specifiers
+   * @param node the current ast node being visited
+   */
+  function visit(node: Node) {
+    let literal: Node | undefined;
+
+    if (isImportDeclaration(node) || isExportDeclaration(node)) {
+      // import/export ... from 'module'
+      literal = node.moduleSpecifier;
+    } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
+      // import('...')
+      literal = node.argument.literal;
+    } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
+      // import ... = require('...')
+      literal = node.moduleReference.expression;
     }
 
-    /**
-     * @function visit
-     * @description visits each node in the AST and rewrites module specifiers
-     * @param node the current ast node being visited
-     */
-    function visit(node: Node) {
-      let literal: Node | undefined;
+    if (literal && isStringLiteral(literal)) {
+      const mode = program.getModeForUsageLocation(sourceFile, literal);
+      const resolutionMode =
+        mode === ModuleKind.CommonJS || mode === ModuleKind.ESNext ? mode : undefined;
 
-      if (isImportDeclaration(node) || isExportDeclaration(node)) {
-        // import/export ... from 'module'
-        literal = node.moduleSpecifier;
-      } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
-        // import('...')
-        literal = node.argument.literal;
-      } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
-        // import ... = require('...')
-        literal = node.moduleReference.expression;
-      }
-
-      if (literal) {
-        const mode = program.getModeForUsageLocation(sourceFile, literal);
-        const resolutionMode =
-          mode === ModuleKind.CommonJS || mode === ModuleKind.ESNext ? mode : undefined;
-
-        rewriteSpecifier(literal, resolutionMode);
-      }
-
-      node.forEachChild(visit);
+      rewriteSpecifier(literal, resolutionMode);
     }
 
-    visit(sourceFile);
+    node.forEachChild(visit);
+  }
+
+  visit(sourceFile);
 
   return source;
 }
