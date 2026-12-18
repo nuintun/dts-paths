@@ -111,7 +111,9 @@ export function resolveCompilerOptions(api: API, tsconfig: string | TsConfig): R
       compilerOptions: {
         paths: compilerOptions.paths,
         rootDir: compilerOptions.rootDir,
-        preserveSymlinks: compilerOptions.preserveSymlinks
+        preserveSymlinks: compilerOptions.preserveSymlinks,
+        module: compilerOptions.module,
+        moduleResolution: compilerOptions.moduleResolution
       }
     };
 
