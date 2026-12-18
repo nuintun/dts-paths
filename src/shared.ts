@@ -116,7 +116,7 @@ export function resolveCompilerOptions(api: API, tsconfig: string | TsConfig): R
     };
 
     parsed = api.parseJsonConfigFileContent(config, {
-      configDirectory: api.getCurrentDirectory()
+      configDirectory: process.cwd()
     });
   }
 
