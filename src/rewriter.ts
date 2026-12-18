@@ -11,7 +11,7 @@ import {
   isLiteralTypeNode,
   isStringLiteral
 } from 'typescript/ast/is';
-import { ModuleKind, Program } from 'typescript/sync';
+import { ModuleKind, type Program } from 'typescript/sync';
 import { Node } from 'typescript/ast';
 import { toRelative } from './shared';
 import MagicString from 'magic-string';
@@ -115,7 +115,7 @@ function transformFile(
 /**
  * @function rewriteSpecifiersInFile
  * @description Rewrites module specifiers in a typescript file
- * @param api the TypeScript API instance
+ * @param program the TypeScript program
  * @param path the file path of the typescript file to rewrite
  * @param mapSpecifier a function that maps module specifiers
  * @param resolveModule a function that resolves module names to resolved modules
