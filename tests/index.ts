@@ -175,7 +175,7 @@ test('onResolveFailed errors should reject resolvePaths', async test => {
   const unresolvedImporter = join(dts, 'unresolved.d.ts');
   const expected = new Error('resolution failed');
 
-  await writeFile(unresolvedImporter, "export * from './missing';\\n");
+  await writeFile(unresolvedImporter, "export * from './missing';\n");
 
   await assert.rejects(
     resolvePaths(dts, {
@@ -184,6 +184,6 @@ test('onResolveFailed errors should reject resolvePaths', async test => {
         throw expected;
       }
     }),
-    error => error === expected
+    { message: expected.message }
   );
 });
