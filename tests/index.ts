@@ -32,12 +32,12 @@ const DTS_RE = /\.d\.ts$/i;
 const FIXTURE_DTS = resolve('tests/dts');
 const SNAPSHOTS = resolve('tests/snapshots');
 
-function createTsConfig(root: string): TsConfig {
+function createTsConfig(root: string, nodeNext = false): TsConfig {
   return {
     compilerOptions: {
       rootDir: root,
-      module: 'esnext',
-      moduleResolution: 'bundler',
+      module: nodeNext ? 'nodenext' : 'esnext',
+      moduleResolution: nodeNext ? 'nodenext' : 'bundler',
       paths: {
         '/*': [`${root}/*`]
       }
