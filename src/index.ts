@@ -32,6 +32,14 @@ export type {
 } from './types';
 export type { Filter } from './scanner';
 
+function throwIfRejected(results: PromiseSettledResult<void>[]): void {
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      throw result.reason;
+    }
+  }
+}
+
 /**
  * @function resolvePaths
  * @param root the root directory to scan for typescript files
@@ -49,51 +57,61 @@ export async function resolvePaths(
     onResolveFailed = DEFAULT_ON_RESOLVE_FAILED
   }: Options = {}
 ): Promise<Set<string>> {
-  using api = new API();
-  const importers: string[] = [];
-  const changed = new Set<string>();
-  const rewriteTasks: Promise<void>[] = [];
-  const schedule = scheduleTasks(concurrency);
-  const compilerOptions = resolveCompilerOptions(api, tsconfig);
-  using moduleResolver = api.createModuleResolver(compilerOptions);
-  const resolveModule = createModuleResolver(moduleResolver);
-  const files = scan(root, path => SCAN_DTS_RE.test(path) && !exclude(path), schedule);
+  const api = new API();
 
-  for await (const file of files) {
-    // collect importers
-    importers.push(file);
+  try {
+    const importers: string[] = [];
+    const changed = new Set<string>();
+    const rewriteTasks: Promise<void>[] = [];
+    const schedule = scheduleTasks(concurrency);
+    const compilerOptions = resolveCompilerOptions(api, tsconfig);
+    const moduleResolver = api.createModuleResolver(compilerOptions);
 
-    // rewrite specifiers in parallel
-    rewriteTasks.push(
-      schedule(async () => {
-        if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, onResolveFailed)) {
-          changed.add(file);
-        }
-      })
-    );
-  }
+    try {
+      const resolveModule = createModuleResolver(moduleResolver);
+      const files = scan(root, path => SCAN_DTS_RE.test(path) && !exclude(path), schedule);
 
-  // wait for all rewrite tasks to complete
-  await Promise.all(rewriteTasks);
+      for await (const file of files) {
+        // collect importers
+        importers.push(file);
 
-  // wait for all importer renaming tasks to complete
-  await Promise.all(
-    importers.map(importer => {
-      return schedule(async () => {
-        const path = importer.replace(IMPORTER_EXT_RE, extname => {
-          return mapExtension({ path: importer, extname });
-        });
+        // rewrite specifiers in parallel
+        rewriteTasks.push(
+          schedule(async () => {
+            if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, onResolveFailed)) {
+              changed.add(file);
+            }
+          })
+        );
+      }
 
-        if (path !== importer) {
-          await rename(importer, path);
+      // wait for all rewrite tasks to complete
+      throwIfRejected(await Promise.allSettled(rewriteTasks));
 
-          if (changed.delete(importer)) {
-            changed.add(path);
+      // wait for all importer renaming tasks to complete
+      const renameTasks = importers.map(importer => {
+        return schedule(async () => {
+          const path = importer.replace(IMPORTER_EXT_RE, extname => {
+            return mapExtension({ path: importer, extname });
+          });
+
+          if (path !== importer) {
+            await rename(importer, path);
+
+            if (changed.delete(importer)) {
+              changed.add(path);
+            }
           }
-        }
+        });
       });
-    })
-  );
 
-  return changed;
+      throwIfRejected(await Promise.allSettled(renameTasks));
+
+      return changed;
+    } finally {
+      moduleResolver.dispose();
+    }
+  } finally {
+    api.close();
+  }
 }

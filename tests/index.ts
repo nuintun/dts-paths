@@ -3,12 +3,16 @@
  */
 
 import test from 'node:test';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { resolvePaths } from 'dts-paths';
 import { join, relative, resolve } from 'node:path';
 import type { OnResolveFailedContext } from 'dts-paths';
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+
+const require = createRequire(import.meta.url);
+const cjs = require('dts-paths') as typeof import('dts-paths');
 
 interface Workspace {
   dts: string;
@@ -152,4 +156,36 @@ test('onResolveFailed should be called for unresolved module specifiers', async 
       importer: unresolvedImporter
     }
   ]);
+});
+
+
+test('CommonJS and ESM exports should expose the same API', async () => {
+  const esm = await import('dts-paths');
+
+  assert.equal(typeof esm.resolvePaths, 'function');
+  assert.equal(typeof cjs.resolvePaths, 'function');
+});
+
+
+test('onResolveFailed errors should reject resolvePaths', async test => {
+  const { dts, root } = await createWorkspace('dts-paths-on-resolve-error-');
+
+  test.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const unresolvedImporter = join(dts, 'unresolved.d.ts');
+  const expected = new Error('resolution failed');
+
+  await writeFile(unresolvedImporter, "export * from './missing';\\n");
+
+  await assert.rejects(
+    resolvePaths(dts, {
+      tsconfig: createTsConfig(dts),
+      onResolveFailed() {
+        throw expected;
+      }
+    }),
+    error => error === expected
+  );
 });

@@ -32,69 +32,74 @@ function transformFile(
   onResolveFailed: OnResolveFailed
 ) {
   const source = new MagicString(content);
-  using lease = api.createSourceFile(path, content);
-  const sourceFile = lease.sourceFile;
+  const lease = api.createSourceFile(path, content);
 
-  /**
-   * @function rewriteSpecifier
-   * @description rewrites a module specifier if it can be resolved
-   * @param literal the string literal representing the module specifier
-   */
-  function rewriteSpecifier(literal: Node) {
-    if (!isStringLiteral(literal)) {
-      return;
-    }
+  try {
+    const sourceFile = lease.sourceFile;
 
-    const specifier = literal.text;
-    const mappedSpecifier = mapSpecifier({ specifier, importer: path });
-    const resolved = resolveModule(mappedSpecifier, path);
+    /**
+     * @function rewriteSpecifier
+     * @description rewrites a module specifier if it can be resolved
+     * @param literal the string literal representing the module specifier
+     */
+    function rewriteSpecifier(literal: Node) {
+      if (!isStringLiteral(literal)) {
+        return;
+      }
 
-    if (resolved) {
-      let resolvedSpecifier: string;
+      const specifier = literal.text;
+      const mappedSpecifier = mapSpecifier({ specifier, importer: path });
+      const resolved = resolveModule(mappedSpecifier, path);
 
-      if (resolved.isExternalLibraryImport) {
-        resolvedSpecifier = mappedSpecifier;
+      if (resolved) {
+        let resolvedSpecifier: string;
+
+        if (resolved.isExternalLibraryImport) {
+          resolvedSpecifier = mappedSpecifier;
+        } else {
+          resolvedSpecifier = toRelative(path, resolved.resolvedFileName, mapExtension);
+        }
+
+        if (resolvedSpecifier !== specifier) {
+          source.overwrite(literal.getStart(sourceFile) + 1, literal.getEnd() - 1, resolvedSpecifier);
+        }
       } else {
-        resolvedSpecifier = toRelative(path, resolved.resolvedFileName, mapExtension);
+        onResolveFailed({ specifier, importer: path });
+      }
+    }
+
+    /**
+     * @function visit
+     * @description visits each node in the AST and rewrites module specifiers
+     * @param node the current ast node being visited
+     */
+    function visit(node: Node) {
+      let literal: Node | undefined;
+
+      if (isImportDeclaration(node) || isExportDeclaration(node)) {
+        // import/export ... from 'module'
+        literal = node.moduleSpecifier;
+      } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
+        // import('...')
+        literal = node.argument.literal;
+      } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
+        // import ... = require('...')
+        literal = node.moduleReference.expression;
       }
 
-      if (resolvedSpecifier !== specifier) {
-        source.overwrite(literal.getStart(sourceFile) + 1, literal.getEnd() - 1, resolvedSpecifier);
+      if (literal) {
+        rewriteSpecifier(literal);
       }
-    } else {
-      onResolveFailed({ specifier, importer: path });
+
+      node.forEachChild(visit);
     }
+
+    visit(sourceFile);
+
+    return source;
+  } finally {
+    lease.dispose();
   }
-
-  /**
-   * @function visit
-   * @description visits each node in the AST and rewrites module specifiers
-   * @param node the current ast node being visited
-   */
-  function visit(node: Node) {
-    let literal: Node | undefined;
-
-    if (isImportDeclaration(node) || isExportDeclaration(node)) {
-      // import/export ... from 'module'
-      literal = node.moduleSpecifier;
-    } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
-      // import('...')
-      literal = node.argument.literal;
-    } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
-      // import ... = require('...')
-      literal = node.moduleReference.expression;
-    }
-
-    if (literal) {
-      rewriteSpecifier(literal);
-    }
-
-    node.forEachChild(visit);
-  }
-
-  visit(sourceFile);
-
-  return source;
 }
 
 /**
