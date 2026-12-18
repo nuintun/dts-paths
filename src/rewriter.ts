@@ -11,7 +11,7 @@ import {
   isLiteralTypeNode,
   isStringLiteral
 } from 'typescript/ast/is';
-import { API } from 'typescript/sync';
+import { API, ModuleKind } from 'typescript/sync';
 import { Node } from 'typescript/ast';
 import { toRelative } from './shared';
 import MagicString from 'magic-string';
@@ -50,14 +50,14 @@ function transformFile(
      * @description rewrites a module specifier if it can be resolved
      * @param literal the string literal representing the module specifier
      */
-    function rewriteSpecifier(literal: Node) {
+    function rewriteSpecifier(literal: Node, resolutionMode?: ModuleKind.CommonJS | ModuleKind.ESNext) {
       if (!isStringLiteral(literal)) {
         return;
       }
 
       const specifier = literal.text;
       const mappedSpecifier = mapSpecifier({ specifier, importer: path });
-      const resolved = resolveModule(mappedSpecifier, path);
+      const resolved = resolveModule(mappedSpecifier, path, resolutionMode);
 
       if (resolved) {
         let resolvedSpecifier: string;
@@ -83,20 +83,24 @@ function transformFile(
      */
     function visit(node: Node) {
       let literal: Node | undefined;
+      let resolutionMode: ModuleKind.CommonJS | ModuleKind.ESNext | undefined;
 
       if (isImportDeclaration(node) || isExportDeclaration(node)) {
         // import/export ... from 'module'
         literal = node.moduleSpecifier;
+        resolutionMode = ModuleKind.ESNext;
       } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
         // import('...')
         literal = node.argument.literal;
+        resolutionMode = ModuleKind.ESNext;
       } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
         // import ... = require('...')
         literal = node.moduleReference.expression;
+        resolutionMode = ModuleKind.CommonJS;
       }
 
       if (literal) {
-        rewriteSpecifier(literal);
+        rewriteSpecifier(literal, resolutionMode);
       }
 
       node.forEachChild(visit);
