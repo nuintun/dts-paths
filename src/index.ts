@@ -12,7 +12,7 @@ import {
   resolveCompilerOptions,
   SCAN_DTS_RE
 } from './shared';
-import ts from 'typescript';
+import { API } from 'typescript/sync';
 import { scan } from './scanner';
 import { Options } from './types';
 import scheduleTasks from 'p-limit';
@@ -49,13 +49,14 @@ export async function resolvePaths(
     onResolveFailed = DEFAULT_ON_RESOLVE_FAILED
   }: Options = {}
 ): Promise<Set<string>> {
-  const host = ts.sys;
+  using api = new API();
   const importers: string[] = [];
   const changed = new Set<string>();
   const rewriteTasks: Promise<void>[] = [];
   const schedule = scheduleTasks(concurrency);
-  const compilerOptions = resolveCompilerOptions(host, tsconfig);
-  const resolveModule = createModuleResolver(host, compilerOptions);
+  const compilerOptions = resolveCompilerOptions(api, tsconfig);
+  using moduleResolver = api.createModuleResolver(compilerOptions);
+  const resolveModule = createModuleResolver(moduleResolver);
   const files = scan(root, path => SCAN_DTS_RE.test(path) && !exclude(path), schedule);
 
   for await (const file of files) {
@@ -65,7 +66,7 @@ export async function resolvePaths(
     // rewrite specifiers in parallel
     rewriteTasks.push(
       schedule(async () => {
-        if (await rewriteSpecifiersInFile(file, mapSpecifier, resolveModule, mapExtension, onResolveFailed)) {
+        if (await rewriteSpecifiersInFile(api, file, mapSpecifier, resolveModule, mapExtension, onResolveFailed)) {
           changed.add(file);
         }
       })
