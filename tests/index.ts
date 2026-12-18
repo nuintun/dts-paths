@@ -158,6 +158,52 @@ test('onResolveFailed should be called for unresolved module specifiers', async 
   ]);
 });
 
+test('NodeNext resolution should respect import and require conditions', async test => {
+  const { dts, root } = await createWorkspace('dts-paths-nodenext-');
+
+  test.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const packageRoot = join(dts, 'node_modules', 'conditional-package');
+  const importImporter = join(dts, 'importer.d.mts');
+  const requireImporter = join(dts, 'require-importer.d.cts');
+  const failed: OnResolveFailedContext[] = [];
+
+  await import('node:fs/promises').then(({ mkdir }) => mkdir(packageRoot, { recursive: true }));
+  await writeFile(
+    join(packageRoot, 'package.json'),
+    JSON.stringify({
+      name: 'conditional-package',
+      exports: {
+        '.': {
+          import: {
+            types: './import.d.mts',
+            default: './import.js'
+          }
+        }
+      }
+    })
+  );
+  await writeFile(join(packageRoot, 'import.d.mts'), 'export type Value = string;\n');
+  await writeFile(importImporter, "export type { Value } from 'conditional-package';\n");
+  await writeFile(requireImporter, "import Package = require('conditional-package');\nexport type Value = Package.Value;\n");
+
+  await resolvePaths(dts, {
+    tsconfig: createTsConfig(dts, true),
+    onResolveFailed: context => {
+      failed.push(context);
+    }
+  });
+
+  assert.deepEqual(failed, [
+    {
+      specifier: 'conditional-package',
+      importer: requireImporter
+    }
+  ]);
+});
+
 test('CommonJS and ESM exports should expose the same API', async () => {
   const esm = await import('dts-paths');
 
