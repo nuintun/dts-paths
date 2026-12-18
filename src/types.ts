@@ -127,7 +127,7 @@ export interface TsConfig {
      * @property [module]
      * @description typescript module kind
      */
-    module?: 'node16' | 'nodenext';
+    module?: 'esnext' | 'node16' | 'nodenext';
     /**
      * @property [moduleResolution]
      * @description typescript module resolution strategy
