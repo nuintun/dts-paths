@@ -130,7 +130,6 @@ export async function resolvePaths(
     } finally {
       moduleResolver.dispose();
     }
-
   } finally {
     api.close();
   }
