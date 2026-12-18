@@ -87,46 +87,40 @@ export async function resolvePaths(
         importers.push(file);
       }
 
-      const program = api.createProgram(importers, compilerOptions);
-
-      try {
-        const resolveModule = createModuleResolver(moduleResolver);
-        const rewriteTasks = importers.map(importer => {
-          return schedule(async () => {
-            if (await rewriteSpecifiersInFile(program, importer, mapSpecifier, resolveModule, mapExtension, handleResolveFailed)) {
-              changed.add(importer);
-            }
-          });
+      const resolveModule = createModuleResolver(moduleResolver);
+      const rewriteTasks = importers.map(importer => {
+        return schedule(async () => {
+          if (await rewriteSpecifiersInFile(api, importer, mapSpecifier, resolveModule, mapExtension, handleResolveFailed)) {
+            changed.add(importer);
+          }
         });
+      });
 
-        throwIfRejected(await Promise.allSettled(rewriteTasks));
+      throwIfRejected(await Promise.allSettled(rewriteTasks));
 
-        if (hasOnResolveFailedError) {
-          throw onResolveFailedError;
-        }
-
-        const renameTasks = importers.map(importer => {
-          return schedule(async () => {
-            const path = importer.replace(IMPORTER_EXT_RE, extname => {
-              return mapExtension({ path: importer, extname });
-            });
-
-            if (path !== importer) {
-              await rename(importer, path);
-
-              if (changed.delete(importer)) {
-                changed.add(path);
-              }
-            }
-          });
-        });
-
-        throwIfRejected(await Promise.allSettled(renameTasks));
-
-        return changed;
-      } finally {
-        program.dispose();
+      if (hasOnResolveFailedError) {
+        throw onResolveFailedError;
       }
+
+      const renameTasks = importers.map(importer => {
+        return schedule(async () => {
+          const path = importer.replace(IMPORTER_EXT_RE, extname => {
+            return mapExtension({ path: importer, extname });
+          });
+
+          if (path !== importer) {
+            await rename(importer, path);
+
+            if (changed.delete(importer)) {
+              changed.add(path);
+            }
+          }
+        });
+      });
+
+      throwIfRejected(await Promise.allSettled(renameTasks));
+
+      return changed;
     } finally {
       moduleResolver.dispose();
     }
