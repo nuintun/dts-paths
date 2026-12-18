@@ -58,10 +58,12 @@ export async function resolvePaths(
     const schedule = scheduleTasks(concurrency);
     const compilerOptions = resolveCompilerOptions(api, tsconfig);
     const moduleResolver = api.createModuleResolver(compilerOptions);
-    const resolveModule = createModuleResolver(moduleResolver);
-    const files = scan(root, path => SCAN_DTS_RE.test(path) && !exclude(path), schedule);
 
-    for await (const file of files) {
+    try {
+      const resolveModule = createModuleResolver(moduleResolver);
+      const files = scan(root, path => SCAN_DTS_RE.test(path) && !exclude(path), schedule);
+
+      for await (const file of files) {
       // collect importers
       importers.push(file);
 
@@ -97,7 +99,10 @@ export async function resolvePaths(
       })
     );
 
-    return changed;
+      return changed;
+    } finally {
+      moduleResolver.dispose();
+    }
   } finally {
     api.close();
   }
