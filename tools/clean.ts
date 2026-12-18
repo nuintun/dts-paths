@@ -4,4 +4,4 @@
 
 import { rimraf } from 'rimraf';
 
-await rimraf(['cjs', 'esm']);
+await rimraf(['.build', '.types', 'cjs', 'esm']);
