@@ -43,7 +43,6 @@
     "lint": "tsc --noEmit",
     "pretest": "pnpm build",
     "prebuild": "rimraf cjs esm",
-    "clean": "node tools/clean.ts",
     "prepublishOnly": "pnpm build",
     "test": "node --test tests/index.ts",
     "build:cjs": "rollup -c tools/rollup.cjs.ts",
