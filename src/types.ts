@@ -123,6 +123,16 @@ export interface TsConfig {
      * @description typescript preserve symlinks
      */
     preserveSymlinks?: boolean;
+    /**
+     * @property [module]
+     * @description typescript module kind
+     */
+    module?: 'node16' | 'nodenext';
+    /**
+     * @property [moduleResolution]
+     * @description typescript module resolution strategy
+     */
+    moduleResolution?: 'classic' | 'node' | 'node10' | 'node16' | 'nodenext' | 'bundler';
   };
 }
 
