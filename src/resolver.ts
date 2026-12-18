@@ -3,7 +3,7 @@
  */
 
 import { dirname } from 'node:path';
-import { ModuleResolver, ResolvedModule } from 'typescript/sync';
+import { ModuleKind, ModuleResolver, ResolvedModule } from 'typescript/sync';
 
 /**
  * @typedef ResolveModule
@@ -12,7 +12,7 @@ import { ModuleResolver, ResolvedModule } from 'typescript/sync';
  * @param containingFile the file that contains the module reference
  */
 export interface ResolveModule {
-  (moduleName: string, containingFile: string): ResolvedModule | undefined;
+  (moduleName: string, containingFile: string, mode?: ModuleKind.CommonJS | ModuleKind.ESNext): ResolvedModule | undefined;
 }
 
 /**
@@ -21,8 +21,12 @@ export interface ResolveModule {
  * @param resolver the TypeScript module resolver
  */
 export function createModuleResolver(resolver: ModuleResolver): ResolveModule {
-  return function resolveModule(moduleName: string, containingFile: string) {
-    const { resolvedModule } = resolver.resolveModuleName(moduleName, dirname(containingFile));
+  return function resolveModule(
+    moduleName: string,
+    containingFile: string,
+    mode?: ModuleKind.CommonJS | ModuleKind.ESNext
+  ) {
+    const { resolvedModule } = resolver.resolveModuleName(moduleName, dirname(containingFile), mode);
 
     return resolvedModule;
   };
