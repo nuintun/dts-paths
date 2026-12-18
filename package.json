@@ -39,11 +39,11 @@
     }
   },
   "scripts": {
-    "format": "oxfmt",
     "lint": "tsc --noEmit",
     "pretest": "pnpm build",
     "prebuild": "rimraf cjs esm",
     "prepublishOnly": "pnpm build",
+    "format": "oxfmt --no-ignore=vcs",
     "test": "node --test tests/index.ts",
     "build:cjs": "rollup -c tools/rollup.cjs.ts",
     "build:esm": "rollup -c tools/rollup.esm.ts",

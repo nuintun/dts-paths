@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "rootDir": ".",
     "pretty": true,
     "strict": true,
     "newLine": "lf",
