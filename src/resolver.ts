@@ -2,7 +2,8 @@
  * @module compiler
  */
 
-import ts from 'typescript';
+import { dirname } from 'node:path';
+import type { ModuleResolver, ResolvedModule } from 'typescript/sync';
 
 /**
  * @typedef ResolveModule
@@ -11,30 +12,17 @@ import ts from 'typescript';
  * @param containingFile the file that contains the module reference
  */
 export interface ResolveModule {
-  (moduleName: string, containingFile: string): ts.ResolvedModuleFull | undefined;
+  (moduleName: string, containingFile: string): ResolvedModule | undefined;
 }
 
 /**
  * @function createModuleResolver
  * @description creates a module resolver function
- * @param host the typescript system host, typically `ts.sys`
- * @param compilerOptions compiler options to use for module resolution
+ * @param resolver the TypeScript module resolver
  */
-export function createModuleResolver(host: ts.System, compilerOptions: ts.CompilerOptions): ResolveModule {
-  const cache = ts.createModuleResolutionCache(
-    host.getCurrentDirectory(),
-    filename => {
-      if (host.useCaseSensitiveFileNames) {
-        return filename;
-      }
-
-      return filename.toLowerCase();
-    },
-    compilerOptions
-  );
-
+export function createModuleResolver(resolver: ModuleResolver): ResolveModule {
   return function resolveModule(moduleName: string, containingFile: string) {
-    const { resolvedModule } = ts.resolveModuleName(moduleName, containingFile, compilerOptions, host, cache);
+    const { resolvedModule } = resolver.resolveModuleName(moduleName, dirname(containingFile));
 
     return resolvedModule;
   };
