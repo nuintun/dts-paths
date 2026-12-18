@@ -97,7 +97,7 @@ function transformFile(
     }
 
     if (literal && isStringLiteral(literal)) {
-      const mode = program.getModeForUsageLocation(sourceFile, literal);
+      const mode = program.getModeForUsageLocation(path, literal);
       const resolutionMode =
         mode === ModuleKind.CommonJS || mode === ModuleKind.ESNext ? mode : undefined;
 
