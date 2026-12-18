@@ -2,7 +2,9 @@
  * @module rewriter
  */
 
-import ts from 'typescript';
+import { isExportDeclaration, isExternalModuleReference, isImportDeclaration, isImportEqualsDeclaration, isImportTypeNode, isLiteralTypeNode, isStringLiteral } from 'typescript/ast/is';
+import type { API } from 'typescript/sync';
+import type { Node } from 'typescript/ast';
 import { toRelative } from './shared';
 import MagicString from 'magic-string';
 import { ResolveModule } from './resolver';
@@ -12,6 +14,7 @@ import { MapExtension, MapSpecifier, OnResolveFailed } from './types';
 /**
  * @function transformFile
  * @description transforms a typescript file by rewriting its module specifiers
+ * @param api the TypeScript API instance
  * @param path the file path of the typescript file to transform
  * @param content the content of the typescript file
  * @param mapSpecifier a function that maps module specifiers
@@ -20,6 +23,7 @@ import { MapExtension, MapSpecifier, OnResolveFailed } from './types';
  * @param onResolveFailed a callback function that is called when module resolution fails
  */
 function transformFile(
+  api: API,
   path: string,
   content: string,
   mapSpecifier: MapSpecifier,
@@ -28,14 +32,19 @@ function transformFile(
   onResolveFailed: OnResolveFailed
 ) {
   const source = new MagicString(content);
-  const sourceFile = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  using lease = api.createSourceFile(path, content);
+  const sourceFile = lease.sourceFile;
 
   /**
    * @function rewriteSpecifier
    * @description rewrites a module specifier if it can be resolved
    * @param literal the string literal representing the module specifier
    */
-  function rewriteSpecifier(literal: ts.StringLiteral) {
+  function rewriteSpecifier(literal: Node) {
+    if (!isStringLiteral(literal)) {
+      return;
+    }
+
     const specifier = literal.text;
     const mappedSpecifier = mapSpecifier({ specifier, importer: path });
     const resolved = resolveModule(mappedSpecifier, path);
@@ -62,25 +71,25 @@ function transformFile(
    * @description visits each node in the AST and rewrites module specifiers
    * @param node the current ast node being visited
    */
-  function visit(node: ts.Node) {
-    let literal: ts.Node | undefined;
+  function visit(node: Node) {
+    let literal: Node | undefined;
 
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+    if (isImportDeclaration(node) || isExportDeclaration(node)) {
       // import/export ... from 'module'
       literal = node.moduleSpecifier;
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+    } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
       // import('...')
       literal = node.argument.literal;
-    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+    } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
       // import ... = require('...')
       literal = node.moduleReference.expression;
     }
 
-    if (literal && ts.isStringLiteral(literal)) {
+    if (literal) {
       rewriteSpecifier(literal);
     }
 
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   }
 
   visit(sourceFile);
@@ -91,6 +100,7 @@ function transformFile(
 /**
  * @function rewriteSpecifiersInFile
  * @description Rewrites module specifiers in a typescript file
+ * @param api the TypeScript API instance
  * @param path the file path of the typescript file to rewrite
  * @param mapSpecifier a function that maps module specifiers
  * @param resolveModule a function that resolves module names to resolved modules
@@ -98,6 +108,7 @@ function transformFile(
  * @param onResolveFailed a callback function that is called when module resolution fails
  */
 export async function rewriteSpecifiersInFile(
+  api: API,
   path: string,
   mapSpecifier: MapSpecifier,
   resolveModule: ResolveModule,
@@ -105,7 +116,7 @@ export async function rewriteSpecifiersInFile(
   onResolveFailed: OnResolveFailed
 ): Promise<boolean> {
   const content = await readFile(path, 'utf8');
-  const source = transformFile(path, content, mapSpecifier, resolveModule, mapExtension, onResolveFailed);
+  const source = transformFile(api, path, content, mapSpecifier, resolveModule, mapExtension, onResolveFailed);
 
   if (source.hasChanged()) {
     await writeFile(path, source.toString());
