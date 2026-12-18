@@ -11,7 +11,7 @@ import {
   isLiteralTypeNode,
   isStringLiteral
 } from 'typescript/ast/is';
-import { API, ModuleKind } from 'typescript/sync';
+import { ModuleKind, Program } from 'typescript/sync';
 import { Node } from 'typescript/ast';
 import { toRelative } from './shared';
 import MagicString from 'magic-string';
@@ -31,7 +31,7 @@ import { MapExtension, MapSpecifier, OnResolveFailed } from './types';
  * @param onResolveFailed a callback function that is called when module resolution fails
  */
 function transformFile(
-  api: API,
+  program: Program,
   path: string,
   content: string,
   mapSpecifier: MapSpecifier,
@@ -40,10 +40,11 @@ function transformFile(
   onResolveFailed: OnResolveFailed
 ) {
   const source = new MagicString(content);
-  const lease = api.createSourceFile(path, content);
+  const sourceFile = program.getSourceFile(path);
 
-  try {
-    const sourceFile = lease.sourceFile;
+  if (!sourceFile) {
+    throw new Error(`failed to get source file '${path}'`);
+  }
 
     /**
      * @function rewriteSpecifier
@@ -83,23 +84,23 @@ function transformFile(
      */
     function visit(node: Node) {
       let literal: Node | undefined;
-      let resolutionMode: ModuleKind.CommonJS | ModuleKind.ESNext | undefined;
 
       if (isImportDeclaration(node) || isExportDeclaration(node)) {
         // import/export ... from 'module'
         literal = node.moduleSpecifier;
-        resolutionMode = ModuleKind.ESNext;
       } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
         // import('...')
         literal = node.argument.literal;
-        resolutionMode = ModuleKind.ESNext;
       } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
         // import ... = require('...')
         literal = node.moduleReference.expression;
-        resolutionMode = ModuleKind.CommonJS;
       }
 
       if (literal) {
+        const mode = program.getModeForUsageLocation(sourceFile, literal);
+        const resolutionMode =
+          mode === ModuleKind.CommonJS || mode === ModuleKind.ESNext ? mode : undefined;
+
         rewriteSpecifier(literal, resolutionMode);
       }
 
@@ -108,10 +109,7 @@ function transformFile(
 
     visit(sourceFile);
 
-    return source;
-  } finally {
-    lease.dispose();
-  }
+  return source;
 }
 
 /**
@@ -125,7 +123,7 @@ function transformFile(
  * @param onResolveFailed a callback function that is called when module resolution fails
  */
 export async function rewriteSpecifiersInFile(
-  api: API,
+  program: Program,
   path: string,
   mapSpecifier: MapSpecifier,
   resolveModule: ResolveModule,
@@ -133,7 +131,7 @@ export async function rewriteSpecifiersInFile(
   onResolveFailed: OnResolveFailed
 ): Promise<boolean> {
   const content = await readFile(path, 'utf8');
-  const source = transformFile(api, path, content, mapSpecifier, resolveModule, mapExtension, onResolveFailed);
+  const source = transformFile(program, path, content, mapSpecifier, resolveModule, mapExtension, onResolveFailed);
 
   if (source.hasChanged()) {
     await writeFile(path, source.toString());
