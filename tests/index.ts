@@ -165,3 +165,27 @@ test('CommonJS and ESM exports should expose the same API', async () => {
   assert.equal(typeof esm.resolvePaths, 'function');
   assert.equal(typeof cjs.resolvePaths, 'function');
 });
+
+
+test('onResolveFailed errors should reject resolvePaths', async test => {
+  const { dts, root } = await createWorkspace('dts-paths-on-resolve-error-');
+
+  test.after(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const unresolvedImporter = join(dts, 'unresolved.d.ts');
+  const expected = new Error('resolution failed');
+
+  await writeFile(unresolvedImporter, "export * from './missing';\\n");
+
+  await assert.rejects(
+    resolvePaths(dts, {
+      tsconfig: createTsConfig(dts),
+      onResolveFailed() {
+        throw expected;
+      }
+    }),
+    error => error === expected
+  );
+});
