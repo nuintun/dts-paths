@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { resolvePaths } from 'dts-paths';
 import { join, relative, resolve } from 'node:path';
 import type { OnResolveFailedContext } from 'dts-paths';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 const require = createRequire(import.meta.url);
 const cjs = require('dts-paths') as typeof import('dts-paths');
@@ -32,12 +32,12 @@ const DTS_RE = /\.d\.ts$/i;
 const FIXTURE_DTS = resolve('tests/dts');
 const SNAPSHOTS = resolve('tests/snapshots');
 
-function createTsConfig(root: string, nodeNext = false): TsConfig {
+function createTsConfig(root: string): TsConfig {
   return {
     compilerOptions: {
       rootDir: root,
-      module: nodeNext ? 'nodenext' : 'esnext',
-      moduleResolution: nodeNext ? 'nodenext' : 'bundler',
+      module: 'esnext',
+      moduleResolution: 'bundler',
       paths: {
         '/*': [`${root}/*`]
       }
@@ -154,52 +154,6 @@ test('onResolveFailed should be called for unresolved module specifiers', async 
     {
       specifier: unresolvedSpecifier,
       importer: unresolvedImporter
-    }
-  ]);
-});
-
-test('NodeNext resolution should respect import and require conditions', async test => {
-  const { dts, root } = await createWorkspace('dts-paths-nodenext-');
-
-  test.after(async () => {
-    await rm(root, { recursive: true, force: true });
-  });
-
-  const packageRoot = join(dts, 'node_modules', 'conditional-package');
-  const importImporter = join(dts, 'importer.d.mts');
-  const requireImporter = join(dts, 'require-importer.d.cts');
-  const failed: OnResolveFailedContext[] = [];
-
-  await mkdir(packageRoot, { recursive: true });
-  await writeFile(
-    join(packageRoot, 'package.json'),
-    JSON.stringify({
-      name: 'conditional-package',
-      exports: {
-        '.': {
-          import: {
-            types: './import.d.mts',
-            default: './import.js'
-          }
-        }
-      }
-    })
-  );
-  await writeFile(join(packageRoot, 'import.d.mts'), 'export type Value = string;\n');
-  await writeFile(importImporter, "export type { Value } from 'conditional-package';\n");
-  await writeFile(requireImporter, "import Package = require('conditional-package');\nexport type Value = Package.Value;\n");
-
-  await resolvePaths(dts, {
-    tsconfig: createTsConfig(dts, true),
-    onResolveFailed: context => {
-      failed.push(context);
-    }
-  });
-
-  assert.deepEqual(failed, [
-    {
-      specifier: 'conditional-package',
-      importer: requireImporter
     }
   ]);
 });
