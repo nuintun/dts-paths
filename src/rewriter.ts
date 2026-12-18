@@ -98,7 +98,7 @@ function transformFile(
 
     return source;
   } finally {
-    lease[Symbol.dispose]();
+    lease.dispose();
   }
 }
 
