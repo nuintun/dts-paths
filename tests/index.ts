@@ -158,14 +158,12 @@ test('onResolveFailed should be called for unresolved module specifiers', async 
   ]);
 });
 
-
 test('CommonJS and ESM exports should expose the same API', async () => {
   const esm = await import('dts-paths');
 
   assert.equal(typeof esm.resolvePaths, 'function');
   assert.equal(typeof cjs.resolvePaths, 'function');
 });
-
 
 test('onResolveFailed errors should reject resolvePaths', async test => {
   const { dts, root } = await createWorkspace('dts-paths-on-resolve-error-');

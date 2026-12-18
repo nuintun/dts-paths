@@ -2,7 +2,15 @@
  * @module rewriter
  */
 
-import { isExportDeclaration, isExternalModuleReference, isImportDeclaration, isImportEqualsDeclaration, isImportTypeNode, isLiteralTypeNode, isStringLiteral } from 'typescript/ast/is';
+import {
+  isExportDeclaration,
+  isExternalModuleReference,
+  isImportDeclaration,
+  isImportEqualsDeclaration,
+  isImportTypeNode,
+  isLiteralTypeNode,
+  isStringLiteral
+} from 'typescript/ast/is';
 import type { API } from 'typescript/sync';
 import type { Node } from 'typescript/ast';
 import { toRelative } from './shared';
