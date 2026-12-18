@@ -11,8 +11,8 @@ import {
   isLiteralTypeNode,
   isStringLiteral
 } from 'typescript/ast/is';
-import type { API } from 'typescript/sync';
-import type { Node } from 'typescript/ast';
+import { API } from 'typescript/sync';
+import { Node } from 'typescript/ast';
 import { toRelative } from './shared';
 import MagicString from 'magic-string';
 import { ResolveModule } from './resolver';

@@ -5,7 +5,14 @@
 import { cp } from 'node:fs/promises';
 import { resolvePaths } from 'dts-paths';
 
-await Promise.all([cp('.types', 'cjs', { recursive: true }), cp('.types', 'esm', { recursive: true })]);
+await Promise.all([
+  cp('.types', 'cjs', {
+    recursive: true
+  }),
+  cp('.types', 'esm', {
+    recursive: true
+  })
+]);
 
 const [cjs, esm] = await Promise.all([
   resolvePaths('cjs', {

@@ -3,7 +3,7 @@
  */
 
 import { dirname } from 'node:path';
-import type { ModuleResolver, ResolvedModule } from 'typescript/sync';
+import { ModuleResolver, ResolvedModule } from 'typescript/sync';
 
 /**
  * @typedef ResolveModule

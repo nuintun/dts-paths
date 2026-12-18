@@ -12,12 +12,12 @@ import {
   resolveCompilerOptions,
   SCAN_DTS_RE
 } from './shared';
-import { API } from 'typescript/sync';
 import { scan } from './scanner';
-import { OnResolveFailed, Options } from './types';
 import scheduleTasks from 'p-limit';
+import { API } from 'typescript/sync';
 import { rename } from 'node:fs/promises';
 import { createModuleResolver } from './resolver';
+import { OnResolveFailed, Options } from './types';
 import { rewriteSpecifiersInFile } from './rewriter';
 
 export type {
@@ -60,12 +60,14 @@ export async function resolvePaths(
   const api = new API();
 
   try {
+    let onResolveFailedError: unknown;
+    let hasOnResolveFailedError = false;
+
     const importers: string[] = [];
     const changed = new Set<string>();
     const rewriteTasks: Promise<void>[] = [];
     const schedule = scheduleTasks(concurrency);
-    let onResolveFailedError: unknown;
-    let hasOnResolveFailedError = false;
+
     const handleResolveFailed: OnResolveFailed = context => {
       try {
         onResolveFailed(context);

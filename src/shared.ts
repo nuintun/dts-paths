@@ -2,11 +2,11 @@
  * @module rewriter
  */
 
-import { API, formatDiagnosticsWithColorAndContext, type Diagnostic, type RawCompilerOptions } from 'typescript/sync';
 import { cpus } from 'node:os';
 import { Filter } from './scanner';
 import { dirname, relative, resolve } from 'node:path';
 import { MapExtension, MapSpecifier, OnResolveFailed, TsConfig } from './types';
+import { API, Diagnostic, formatDiagnosticsWithColorAndContext, RawCompilerOptions } from 'typescript/sync';
 
 // extension mapping table
 const EXTENSION_MAP: Record<string, string> = {

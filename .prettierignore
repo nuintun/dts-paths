@@ -1,8 +1,0 @@
-# Ignore files
-*.min.*
-pnpm-lock.yaml
-# Build output
-/.build/
-/.types/
-/cjs/
-/esm/
