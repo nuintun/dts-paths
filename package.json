@@ -53,15 +53,15 @@
     "build:compile": "tsc --project tsconfig.build.json --outDir .build --declaration --declarationDir .types"
   },
   "dependencies": {
-    "magic-string": "^1.5.1",
+    "magic-string": "^1.5.2",
     "p-limit": "^7.3.3",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "oxfmt": "^0.83.0",
-    "rimraf": "^6.1.5",
-    "rollup": "^5.0.2",
+    "rimraf": "^6.1.6",
+    "rollup": "^5.0.4",
     "typescript": "^7.1.2"
   },
   "peerDependencies": {
