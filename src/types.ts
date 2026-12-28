@@ -2,7 +2,6 @@
  * @module types
  */
 
-import ts from 'typescript';
 import { Filter } from './scanner';
 
 /**
@@ -46,7 +45,7 @@ export interface MapExtensionContext {
 
 /**
  * @interface OnResolveFailedContext
- * @description context for handling failed module resolution
+ * @description context for handling module resolution failures
  */
 export interface OnResolveFailedContext {
   /**
@@ -108,15 +107,33 @@ export interface TsConfig {
    * @property [compilerOptions]
    * @description overrides for typescript compiler options
    */
-  compilerOptions?: Pick<
-    ts.CompilerOptions,
-    // typescript path alias
-    | 'paths'
-    // typescript root directory
-    | 'rootDir'
-    // typescript preserve symlinks
-    | 'preserveSymlinks'
-  >;
+  compilerOptions?: {
+    /**
+     * @property [paths]
+     * @description typescript path aliases
+     */
+    paths?: Record<string, string[]>;
+    /**
+     * @property [rootDir]
+     * @description typescript root directory
+     */
+    rootDir?: string;
+    /**
+     * @property [preserveSymlinks]
+     * @description typescript preserve symlinks
+     */
+    preserveSymlinks?: boolean;
+    /**
+     * @property [module]
+     * @description typescript module kind
+     */
+    module?: 'esnext' | 'node16' | 'nodenext';
+    /**
+     * @property [moduleResolution]
+     * @description typescript module resolution strategy
+     */
+    moduleResolution?: 'classic' | 'node' | 'node10' | 'node16' | 'nodenext' | 'bundler';
+  };
 }
 
 /**

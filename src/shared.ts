@@ -2,11 +2,11 @@
  * @module rewriter
  */
 
-import ts from 'typescript';
 import { cpus } from 'node:os';
 import { Filter } from './scanner';
 import { dirname, relative, resolve } from 'node:path';
 import { MapExtension, MapSpecifier, OnResolveFailed, TsConfig } from './types';
+import { API, Diagnostic, formatDiagnosticsWithColorAndContext, RawCompilerOptions } from 'typescript/sync';
 
 // extension mapping table
 const EXTENSION_MAP: Record<string, string> = {
@@ -84,60 +84,48 @@ export function toRelative(from: string, to: string, mapExtension: MapExtension)
 /**
  * @function throwIfDiagnostics
  * @description throws an error if diagnostics are present
- * @param host the typescript system host, typically `ts.sys`
+ * @param api the TypeScript API instance
  * @param diagnostics the diagnostics to check
  */
-export function throwIfDiagnostics(host: ts.System, diagnostics: readonly ts.Diagnostic[]): void {
+export function throwIfDiagnostics(api: API, diagnostics: readonly Diagnostic[]): void {
   if (diagnostics.length > 0) {
-    throw new Error(
-      ts.formatDiagnosticsWithColorAndContext(diagnostics, {
-        getNewLine: () => '\n',
-        getCanonicalFileName: name => name,
-        getCurrentDirectory: host.getCurrentDirectory
-      })
-    );
+    throw new Error(formatDiagnosticsWithColorAndContext(diagnostics, api));
   }
 }
 
 /**
  * @function resolveCompilerOptions
  * @description loads and parses typescript compiler options
- * @param host the typescript system host, typically `ts.sys`
+ * @param api the TypeScript API instance
  * @param tsconfig path to tsconfig file or tsconfig object
  */
-export function resolveCompilerOptions(host: ts.System, tsconfig: string | TsConfig): ts.CompilerOptions {
-  let config: TsConfig;
-  let basePath: string;
+export function resolveCompilerOptions(api: API, tsconfig: string | TsConfig): RawCompilerOptions {
+  let parsed: ReturnType<API['parseConfigFile']>;
 
   if (isString(tsconfig)) {
-    const path = resolve(tsconfig);
-    const configFile = ts.readConfigFile(path, host.readFile);
-
-    if (configFile.error) {
-      throwIfDiagnostics(host, [configFile.error]);
-    }
-
-    basePath = dirname(path);
-    config = configFile.config;
+    parsed = api.parseConfigFile(resolve(tsconfig));
   } else {
     const { compilerOptions = {} } = tsconfig;
-
-    basePath = host.getCurrentDirectory();
-    config = {
+    const config: TsConfig = {
       extends: tsconfig.extends,
       compilerOptions: {
         paths: compilerOptions.paths,
         rootDir: compilerOptions.rootDir,
-        preserveSymlinks: compilerOptions.preserveSymlinks
+        preserveSymlinks: compilerOptions.preserveSymlinks,
+        module: compilerOptions.module,
+        moduleResolution: compilerOptions.moduleResolution
       }
     };
+
+    parsed = api.parseJsonConfigFileContent(config, {
+      configDirectory: process.cwd()
+    });
   }
 
-  const { options, errors } = ts.parseJsonConfigFileContent(config, host, basePath);
+  throwIfDiagnostics(api, parsed.errors);
 
-  throwIfDiagnostics(host, errors);
-
-  options.declaration = false;
-
-  return options;
+  return {
+    ...parsed.options,
+    declaration: false
+  };
 }
