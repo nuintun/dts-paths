@@ -3,7 +3,7 @@ on:
   push:
     branches:
       - main
-      - typescript-7.1
+      - typescript-go
   pull_request:
   workflow_dispatch:
 jobs:
