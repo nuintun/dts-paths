@@ -1,6 +1,5 @@
 # dts-paths
 
-<!-- prettier-ignore -->
 > Replace alias paths with relative paths after typescript compilation.
 >
 > [![NPM Version][npm-image]][npm-url]
