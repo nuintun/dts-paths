@@ -41,16 +41,15 @@
   "scripts": {
     "lint": "tsc --noEmit",
     "pretest": "pnpm build",
-    "prebuild": "rimraf cjs esm",
+    "prebuild": "rimraf cjs esm .types",
     "prepublishOnly": "pnpm build",
     "format": "oxfmt --no-ignore=vcs",
     "test": "node --test tests/index.ts",
-    "build:cjs": "rollup -c tools/rollup.cjs.ts",
-    "build:esm": "rollup -c tools/rollup.esm.ts",
+    "build:js": "rolldown -c tools/rolldown.config.ts",
+    "build:types": "tsc --project tsconfig.build.json --outDir .types --declaration --emitDeclarationOnly",
     "build:fix-types": "node tools/fix-types.ts",
-    "postbuild": "rimraf .build .types && pnpm format",
-    "build": "pnpm build:compile && pnpm build:cjs && pnpm build:esm && pnpm build:fix-types",
-    "build:compile": "tsc --project tsconfig.build.json --outDir .build --declaration --declarationDir .types"
+    "postbuild": "rimraf .types && pnpm format",
+    "build": "pnpm build:js && pnpm build:types && pnpm build:fix-types"
   },
   "dependencies": {
     "magic-string": "^1.5.2",
@@ -61,7 +60,7 @@
     "@types/node": "^26.6.12",
     "oxfmt": "^0.83.0",
     "rimraf": "^6.1.6",
-    "rollup": "^5.0.4",
+    "rolldown": "^1.6.0",
     "typescript": "^7.1.2"
   },
   "peerDependencies": {
