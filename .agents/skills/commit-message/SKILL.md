@@ -12,11 +12,11 @@ Use this Skill when writing, editing, or reviewing Git commit messages. Do not c
 Use:
 
 ```text
-<type>[optional scope][!]: <subject>
+<type>(<scope>)[!]: <subject>
 ```
 
 - `type` is required and lowercase.
-- `scope` is optional; use a short, lowercase name for the affected area.
+- `(<scope>)` is optional; when present, use a short, lowercase name for the affected area.
 - `!` marks a breaking change and appears before the colon.
 - `subject` is required.
 
@@ -53,7 +53,7 @@ Do not invent new types for individual tasks. Choose the type based on the prima
 
 - Omit the scope when it adds no useful information.
 - Use a concise component, package, or subsystem name when it clarifies the affected area.
-- Keep scopes lowercase; use kebab-case for multi-word scopes.
+- Write the scope in lowercase kebab-case without spaces.
 - Do not use file paths, commit identifiers, or generic scopes such as `misc`.
 
 ## Subject
@@ -121,7 +121,15 @@ Do not mark an ordinary internal refactor as breaking unless it changes a public
 
 ## Reverts
 
-Use `revert` for a commit that reverses an earlier change. Describe the reverted change in the subject and identify the original commit in the body when useful.
+Use `revert` for a commit that reverses an earlier change. Use the reverted commit's subject as the description and identify the original commit in the body when practical.
+
+Example:
+
+```text
+revert: support TypeScript 7.1
+
+This reverts commit abc1234.
+```
 
 ## Review
 
