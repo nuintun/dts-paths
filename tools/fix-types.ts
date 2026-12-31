@@ -2,17 +2,15 @@
  * @module fix-types
  */
 
-import { cp } from 'node:fs/promises';
+import { isBuiltin } from 'node:module';
 import { resolvePaths } from 'dts-paths';
+import type { OnResolveFailed } from 'dts-paths';
 
-await Promise.all([
-  cp('.types', 'cjs', {
-    recursive: true
-  }),
-  cp('.types', 'esm', {
-    recursive: true
-  })
-]);
+const onResolveFailed: OnResolveFailed = ({ specifier, importer }) => {
+  if (!isBuiltin(specifier)) {
+    throw new Error(`failed to resolve '${specifier}' from '${importer}'`);
+  }
+};
 
 const [cjs, esm] = await Promise.all([
   resolvePaths('cjs', {
@@ -27,7 +25,8 @@ const [cjs, esm] = await Promise.all([
     },
     mapExtension({ importer }) {
       return importer ? '.cjs' : '.cts';
-    }
+    },
+    onResolveFailed
   }),
   resolvePaths('esm', {
     tsconfig: {
@@ -38,9 +37,10 @@ const [cjs, esm] = await Promise.all([
           '/*': ['./esm/*']
         }
       }
-    }
+    },
+    onResolveFailed
   })
 ]);
 
-console.log(`fix cjs types: ${cjs.size} files`);
-console.log(`fix esm types: ${esm.size} files`);
+console.log('fix cjs types: ' + cjs.size + ' files');
+console.log('fix esm types: ' + esm.size + ' files');
