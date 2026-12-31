@@ -32,19 +32,19 @@ refactor!: replace the configuration API
 
 Choose the type that best describes the primary purpose of the change:
 
-| Type | Use |
-| --- | --- |
-| `feat` | Add functionality. |
-| `fix` | Correct a defect. |
-| `perf` | Improve performance. |
+| Type       | Use                                                            |
+| ---------- | -------------------------------------------------------------- |
+| `feat`     | Add functionality.                                             |
+| `fix`      | Correct a defect.                                              |
+| `perf`     | Improve performance.                                           |
 | `refactor` | Restructure implementation without changing external behavior. |
-| `docs` | Change documentation. |
-| `test` | Add or change tests without changing production behavior. |
-| `style` | Make formatting-only or non-functional style changes. |
-| `build` | Change build systems, tooling, or dependencies. |
-| `ci` | Change continuous integration or delivery configuration. |
-| `chore` | Perform maintenance not covered by another type. |
-| `revert` | Revert an earlier commit. |
+| `docs`     | Change documentation.                                          |
+| `test`     | Add or change tests without changing production behavior.      |
+| `style`    | Make formatting-only or non-functional style changes.          |
+| `build`    | Change build systems, tooling, or dependencies.                |
+| `ci`       | Change continuous integration or delivery configuration.       |
+| `chore`    | Perform maintenance not covered by another type.               |
+| `revert`   | Revert an earlier commit.                                      |
 
 Do not create a new type when an existing type describes the change. If a repository defines an established type set, follow it.
 
