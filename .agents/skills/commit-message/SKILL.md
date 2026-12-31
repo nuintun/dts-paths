@@ -1,82 +1,82 @@
 ---
 name: commit-message
-description: Write and review concise Git commit messages using the project's Conventional Commits conventions.
+description: Write, edit, and review clear, consistent Git commit messages using broadly applicable conventions.
 ---
 
 # Commit Message
 
-Use this Skill when writing, editing, or reviewing Git commit messages. Do not create, amend, or rewrite commits unless explicitly requested.
+Use this Skill when writing, editing, or reviewing Git commit messages. Apply repository-specific contribution rules when they exist; otherwise use the conventions below. Do not create, amend, or rewrite commits unless explicitly requested.
 
 ## Format
 
-Use:
+Use the Conventional Commits format:
 
 ```text
 <type>(<scope>)[!]: <subject>
 ```
 
 - `type` is required and lowercase.
-- `(<scope>)` is optional; when present, use a short, lowercase name for the affected area.
-- `!` marks a breaking change and appears before the colon.
+- `scope` is optional and identifies the affected area.
+- `!` optionally marks a breaking change and appears before the colon.
 - `subject` is required.
 
 Examples:
 
 ```text
-feat: support TypeScript 7.1
-fix(parser): resolve extensionless imports
-build: migrate to Rolldown
-feat!: remove the deprecated API
+feat: add export support
+fix(parser): handle empty input
+refactor!: replace the configuration API
 ```
 
 ## Types
 
-Use the most specific applicable type:
+Choose the type that best describes the primary purpose of the change:
 
 | Type | Use |
 | --- | --- |
-| `feat` | Add user-visible functionality. |
-| `fix` | Fix incorrect or unintended behavior. |
-| `perf` | Improve performance without changing behavior. |
-| `refactor` | Restructure code without changing behavior. |
+| `feat` | Add functionality. |
+| `fix` | Correct a defect. |
+| `perf` | Improve performance. |
+| `refactor` | Restructure implementation without changing external behavior. |
 | `docs` | Change documentation. |
-| `test` | Add, update, or fix tests without changing production behavior. |
+| `test` | Add or change tests without changing production behavior. |
 | `style` | Make formatting-only or non-functional style changes. |
-| `build` | Change dependencies, build tools, or build configuration. |
-| `ci` | Change continuous integration or delivery workflows. |
-| `chore` | Make repository maintenance changes not covered by another type. |
-| `revert` | Revert a previous commit. |
+| `build` | Change build systems, tooling, or dependencies. |
+| `ci` | Change continuous integration or delivery configuration. |
+| `chore` | Perform maintenance not covered by another type. |
+| `revert` | Revert an earlier commit. |
 
-Do not invent new types for individual tasks. Choose the type based on the primary purpose of the change.
+Do not create a new type when an existing type describes the change. If a repository defines an established type set, follow it.
 
 ## Scope
 
 - Omit the scope when it adds no useful information.
-- Use a concise component, package, or subsystem name when it clarifies the affected area.
-- Write the scope in lowercase kebab-case without spaces.
-- Do not use file paths, commit identifiers, or generic scopes such as `misc`.
+- When useful, use a concise name for the affected component, area, or subsystem.
+- Keep the scope short and consistent with the repository's naming conventions.
+- Avoid using full file paths, commit identifiers, or vague scopes.
 
 ## Subject
 
-- Write in English.
-- Use the imperative mood: describe what the commit does.
-- Start with a lowercase word unless a proper noun requires capitalization.
+- Follow the repository's language convention. If none exists, use concise English.
+- Describe the change directly and precisely.
+- Prefer the imperative mood.
+- Start with lowercase unless capitalization is required by a proper noun or established convention.
 - Do not end with a period.
-- Be specific and concise; avoid vague subjects such as `update code`, `fix bug`, or `changes`.
-- Aim for a header no longer than 72 characters. Treat this as a readability target, not a reason to make the subject unclear.
+- Avoid vague subjects such as `update code`, `fix bug`, or `misc changes`.
+- Aim for a header no longer than 72 characters; clarity takes priority over the limit.
 
 Good:
 
 ```text
-feat: support TypeScript 7.1
-fix: preserve query strings in resolved paths
-build: remove obsolete declaration config
+feat: add export support
+fix(parser): handle empty input
+docs: clarify configuration options
 ```
 
 Avoid:
 
 ```text
-feat: Added support for TypeScript 7.1.
+feat: Added export support.
 fix: fix bug
 chore: update
 ```
@@ -84,49 +84,51 @@ chore: update
 ## Body and Footer
 
 - Omit the body when the subject fully explains the change.
-- Add a body when the reason, behavior, constraint, or consequence is not clear from the subject.
+- Add a body when context, motivation, behavior, or consequences are not clear from the subject.
 - Separate the body from the subject with one blank line.
-- Use the body to explain why the change is needed or what important behavior it introduces; do not repeat the subject.
-- Add issue references or other trailers in the footer when relevant.
+- Explain why the change is needed or describe important details; do not merely repeat the subject.
+- Wrap body lines to a readable width when practical.
+- Add issue references or standard trailers in the footer when relevant.
+- Separate the footer from the body with one blank line.
 
 Example:
 
 ```text
-fix: resolve package exports without a default condition
+fix: handle missing configuration values
 
-Handle export maps that define named conditions only.
+Use the documented defaults when optional values are omitted.
 
 Fixes #123
 ```
 
 ## Breaking Changes
 
-Mark a breaking change with `!` in the header, regardless of the type:
+Mark a breaking change with `!` in the header, regardless of its type:
 
 ```text
-feat!: remove the deprecated API
+feat!: replace the configuration API
 ```
 
-Explain the impact and migration path in the body. Add a `BREAKING CHANGE:` footer when an explicit machine-readable note is useful:
+Explain the impact and migration path in the body. Add a `BREAKING CHANGE:` footer to provide an explicit description for tooling and readers:
 
 ```text
-feat!: remove the deprecated API
+feat!: replace the configuration API
 
-Use resolvePaths() instead of the removed resolve() API.
+Use createConfig() instead of the removed configure() function.
 
-BREAKING CHANGE: resolve() is no longer available.
+BREAKING CHANGE: configure() has been removed. Migrate to createConfig().
 ```
 
-Do not mark an ordinary internal refactor as breaking unless it changes a public contract or requires consumers to change their usage.
+A change is breaking when it changes a public contract or requires existing consumers to change their usage. Do not mark internal refactoring as breaking when external behavior remains compatible.
 
 ## Reverts
 
-Use `revert` for a commit that reverses an earlier change. Use the reverted commit's subject as the description and identify the original commit in the body when practical.
+Use `revert` when a commit intentionally reverses an earlier commit. Describe the reverted change in the subject and identify the original commit in the body when practical.
 
 Example:
 
 ```text
-revert: support TypeScript 7.1
+revert: add export support
 
 This reverts commit abc1234.
 ```
@@ -135,11 +137,11 @@ This reverts commit abc1234.
 
 When reviewing a commit message, check that:
 
-- The header follows the required format and uses an allowed type.
+- The header follows the format and uses an appropriate type.
 - The type reflects the primary purpose of the change.
-- The scope is useful and concise, or omitted.
-- The subject clearly describes the change and follows the subject rules.
-- The body and footer explain relevant context without repeating information.
-- Breaking changes are marked and their impact is explained.
+- The scope is useful and consistent, or omitted.
+- The subject is specific, concise, and follows the applicable language convention.
+- The body and footer add necessary context without repetition.
+- Breaking changes are clearly marked and explained.
 
-Suggest the smallest correction that makes the message clear and compliant. Do not require a body, scope, issue reference, or breaking-change footer when it adds no value.
+Suggest the smallest correction that makes the message clear and consistent. Do not require a scope, body, issue reference, or trailer when it adds no value.
