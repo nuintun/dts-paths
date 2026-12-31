@@ -32,10 +32,14 @@ jobs:
               exit "$STATUS"
             fi
           fi
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm test
-      - run: npm publish --access public --provenance
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Test
+        run: pnpm test
+      - name: Publish to npm
+        run: npm publish --access public --provenance
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
