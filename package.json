@@ -41,15 +41,16 @@
   "scripts": {
     "lint": "tsc --noEmit",
     "pretest": "pnpm build",
-    "prebuild": "rimraf cjs esm .types",
+    "prebuild": "pnpm clean",
+    "clean": "rimraf cjs esm .types",
     "prepublishOnly": "pnpm build",
     "format": "oxfmt --no-ignore=vcs",
     "test": "node --test tests/index.ts",
-    "build:js": "rolldown -c tools/rolldown.config.ts",
-    "build:types": "tsc --project tsconfig.build.json --outDir .types --declaration --emitDeclarationOnly",
-    "build:fix-types": "node tools/fix-types.ts",
-    "postbuild": "rimraf .types && pnpm format",
-    "build": "pnpm build:js && pnpm build:types && pnpm build:fix-types"
+    "posttypes": "node tools/fix-types.ts",
+    "postbuild": "pnpm types && pnpm format",
+    "types": "pnpm types:declarations",
+    "build": "rolldown -c tools/rolldown.config.ts",
+    "types:declarations": "tsc --project tsconfig.build.json --outDir .types --declaration --emitDeclarationOnly"
   },
   "dependencies": {
     "magic-string": "^1.5.2",
