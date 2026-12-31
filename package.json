@@ -42,15 +42,16 @@
     "lint": "tsc --noEmit",
     "pretest": "pnpm build",
     "prebuild": "pnpm clean",
-    "clean": "rimraf cjs esm .types",
+    "clean": "node tools/clean.ts",
     "prepublishOnly": "pnpm build",
     "format": "oxfmt --no-ignore=vcs",
     "test": "node --test tests/index.ts",
     "posttypes": "node tools/fix-types.ts",
     "postbuild": "pnpm types && pnpm format",
-    "types": "pnpm types:declarations",
+    "types": "pnpm types:cjs && pnpm types:esm",
     "build": "rolldown -c tools/rolldown.config.ts",
-    "types:declarations": "tsc --project tsconfig.build.json --outDir .types --declaration --emitDeclarationOnly"
+    "types:cjs": "tsc -p tsconfig.types.json --outDir cjs",
+    "types:esm": "tsc -p tsconfig.types.json --outDir esm"
   },
   "dependencies": {
     "magic-string": "^1.5.2",
