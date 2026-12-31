@@ -60,7 +60,6 @@ jobs:
             });
           ' "$VERSION"
           {
-            echo "version=$VERSION"
             echo "tag=$TAG"
           } >> "$GITHUB_OUTPUT"
       - name: Install dependencies
