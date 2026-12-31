@@ -1,6 +1,6 @@
 ---
 name: commit-message
-description: Write, edit, and review clear, consistent Git commit messages using broadly applicable conventions.
+description: Use when preparing, creating, editing, amending, or reviewing Git commit messages; apply broadly applicable conventions.
 ---
 
 # Commit Message
