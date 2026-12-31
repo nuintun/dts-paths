@@ -11,11 +11,14 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
         with:
           version: latest
-      - uses: actions/setup-node@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: latest
           package-manager-cache: false
@@ -34,13 +37,13 @@ jobs:
           fi
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Lint
+      - name: Type check
         run: pnpm lint
       - name: Test
         run: pnpm test
-      - name: Publish to npm
+      - name: Publish
         run: npm publish --access public --provenance
-      - name: Create GitHub Release
+      - name: Create release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
